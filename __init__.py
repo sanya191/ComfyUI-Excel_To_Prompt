@@ -63,24 +63,25 @@ class ExcelPromptGenerator:
                 "current_index": ("INT", {"default": 0, "min": 0, "max": 1000000, "step": 1}),
             },
             "optional": {
-                "width_column":  ("STRING", {"default": ""}),
-                "height_column": ("STRING", {"default": ""}),
+                "width_column":     ("STRING", {"default": ""}),
+                "height_column":    ("STRING", {"default": ""}),
+                "name_file_column": ("STRING", {"default": ""}),
             }
         }
 
-    RETURN_TYPES  = ("CONDITIONING", "LATENT")
-    RETURN_NAMES  = ("conditioning", "latent")
+    RETURN_TYPES  = ("CONDITIONING", "LATENT", "STRING")
+    RETURN_NAMES  = ("conditioning", "latent", "Name File")
     FUNCTION      = "generate"
     CATEGORY      = "ExcelNodes"
 
     def generate(self, clip, filename, select_column, current_index,
-                 width_column="", height_column=""):
+                  width_column="", height_column="", name_file_column=""):
 
-        def empty(w=512, h=512):
+        def empty(w=512, h=512, name_file=""):
             tokens = clip.tokenize("")
             cond, pooled = clip.encode_from_tokens(tokens, return_pooled=True)
             latent = torch.zeros([1, 4, h // 8, w // 8])
-            return ([[cond, {"pooled_output": pooled}]], {"samples": latent})
+            return ([[cond, {"pooled_output": pooled}]], {"samples": latent}, name_file)
 
         if not filename:
             return empty()
@@ -131,6 +132,13 @@ class ExcelPromptGenerator:
                     except Exception:
                         height = 512
 
+            # ── Name File — 비어있으면 위 행으로 backfill ──────
+            name_file = ""
+            if name_file_column and name_file_column in df.columns:
+                raw = _backfill_value(df, name_file_column, idx)
+                if raw is not None:
+                    name_file = raw
+
             # ── CLIP 인코딩 ───────────────────────────────────────
             tokens = clip.tokenize(text)
             cond, pooled = clip.encode_from_tokens(tokens, return_pooled=True)
@@ -138,14 +146,15 @@ class ExcelPromptGenerator:
             latent = torch.zeros([1, 4, height // 8, width // 8])
 
             PromptServer.instance.send_sync("excel_prompt_update", {
-                "text":   text,
-                "index":  idx,
-                "total":  total,
-                "width":  width,
-                "height": height,
+                "text":      text,
+                "index":     idx,
+                "total":     total,
+                "width":     width,
+                "height":    height,
+                "name_file": name_file,
             })
 
-            return ([[cond, {"pooled_output": pooled}]], {"samples": latent})
+            return ([[cond, {"pooled_output": pooled}]], {"samples": latent}, name_file)
 
         except Exception as e:
             return empty()

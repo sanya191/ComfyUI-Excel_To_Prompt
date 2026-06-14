@@ -14,6 +14,7 @@ const T = {
         promptColDefault: "Load file to populate",
         widthColLabel:    "↔️  WIDTH COLUMN (Optional)",
         heightColLabel:   "↕️  HEIGHT COLUMN (Optional)",
+        nameFileColLabel: "📝  NAME FILE COLUMN (Optional)",
         noneOpt:          "None",
         startIdxLabel:    "🎯  START INDEX (start row  /  1 = first)",
         finishIdxLabel:   "🏁  FINISH INDEX (end row  /  default = last row)",
@@ -41,6 +42,7 @@ const T = {
         promptColDefault: "파일 로드 후 자동 채워짐",
         widthColLabel:    "↔️  WIDTH COLUMN (선택사항)",
         heightColLabel:   "↕️  HEIGHT COLUMN (선택사항)",
+        nameFileColLabel: "📝  NAME FILE COLUMN (선택사항)",
         noneOpt:          "None",
         startIdxLabel:    "🎯  START INDEX (시작 행  /  1 = 첫 번째)",
         finishIdxLabel:   "🏁  FINISH INDEX (끝 행  /  기본값 = 마지막 행)",
@@ -261,7 +263,8 @@ app.registerExtension({
             const wCol       = getW("select_column");
             const wIdx       = getW("current_index");
             const wWidthCol  = getW("width_column");
-            const wHeightCol = getW("height_column");
+            const wHeightCol  = getW("height_column");
+            const wNameFileCol = getW("name_file_column");
 
             // 완전 숨김
             const fullyHide = w => {
@@ -278,6 +281,7 @@ app.registerExtension({
             fullyHide(wIdx);
             fullyHide(wWidthCol);
             fullyHide(wHeightCol);
+            fullyHide(wNameFileCol);
 
             this._totalRows   = 0;
             this._startIdx    = 1;
@@ -314,8 +318,9 @@ app.registerExtension({
                 const lang = T[getLang()] ?? T.ENG;
                 if (this._colCombo)    this._colCombo.name    = lang.promptColLabel;
                 if (this._widthCombo)  this._widthCombo.name  = lang.widthColLabel;
-                if (this._heightCombo) this._heightCombo.name = lang.heightColLabel;
-                if (this._startW)      this._startW.name      = lang.startIdxLabel;
+                if (this._heightCombo)  this._heightCombo.name  = lang.heightColLabel;
+                if (this._nameFileCombo) this._nameFileCombo.name = lang.nameFileColLabel;
+                if (this._startW)        this._startW.name      = lang.startIdxLabel;
                 if (this._finishW)     this._finishW.name     = lang.finishIdxLabel;
                 if (this._loadBtn)     this._loadBtn.name     = lang.loadBtn;
                 // infoBar: 파일 미로드 상태면 기본 텍스트 갱신
@@ -381,6 +386,14 @@ app.registerExtension({
                 "combo", T[getLang()].heightColLabel,
                 "None",
                 v => { if (wHeightCol) wHeightCol.value = (v === "None" ? "" : v); },
+                { values: ["None"] }
+            );
+
+            // [4.5] NAME FILE COLUMN (Optional)
+            this._nameFileCombo = this.addWidget(
+                "combo", T[getLang()].nameFileColLabel,
+                "None",
+                v => { if (wNameFileCol) wNameFileCol.value = (v === "None" ? "" : v); },
                 { values: ["None"] }
             );
 
@@ -499,6 +512,12 @@ app.registerExtension({
                                 this._heightCombo.options.values = optHeaders;
                                 this._heightCombo.value          = "None";
                                 if (wHeightCol) wHeightCol.value = "";
+                            }
+                            // NAME FILE COLUMN (Optional)
+                            if (this._nameFileCombo) {
+                                this._nameFileCombo.options.values = optHeaders;
+                                this._nameFileCombo.value          = "None";
+                                if (wNameFileCol) wNameFileCol.value = "";
                             }
 
                             if (this._startW) {
